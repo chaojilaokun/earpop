@@ -80,6 +80,7 @@ import dev.earpop.app.service.ListenerControl
 import dev.earpop.app.service.PopupPresenter
 import dev.earpop.app.session.BudsSessionManager
 import dev.earpop.app.session.BudsSessionState
+import dev.earpop.app.settings.AdaptedDevicesStore
 import dev.earpop.app.settings.CardAppearanceStore
 import dev.earpop.app.settings.SettingsStore
 import dev.earpop.app.ui.HeadphoneTypeImage
@@ -92,7 +93,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import java.util.regex.Pattern
 
-private enum class AppScreen { HOME, PANEL, SETTINGS }
+private enum class AppScreen { HOME, PANEL, SETTINGS, PERMISSIONS }
 
 class MainActivity : ComponentActivity() {
     private val screen = MutableStateFlow(AppScreen.HOME)
@@ -102,8 +103,14 @@ class MainActivity : ComponentActivity() {
         BudsSessionManager.init(applicationContext)
         CardAppearanceStore.init(applicationContext)
         GenericHeadphonesStore.init(applicationContext)
+        AdaptedDevicesStore.init(applicationContext)
         handleDebugIntent(intent)
-        if (intent.getBooleanExtra(EXTRA_OPEN_PANEL, false)) screen.value = AppScreen.PANEL
+        screen.value =
+            when {
+                intent.getBooleanExtra(EXTRA_OPEN_PANEL, false) -> AppScreen.PANEL
+                !corePermissionsGranted(applicationContext) -> AppScreen.PERMISSIONS
+                else -> AppScreen.HOME
+            }
         hideTaskFromRecents()
         // Resume listening whenever the app is opened (unless the user tapped "停止监听").
         lifecycleScope.launch {
@@ -123,6 +130,7 @@ class MainActivity : ComponentActivity() {
                             )
                         AppScreen.PANEL -> PanelScreen(onBack = { screen.value = AppScreen.HOME })
                         AppScreen.SETTINGS -> SettingsScreen(onBack = { screen.value = AppScreen.HOME })
+                        AppScreen.PERMISSIONS -> PermissionsScreen(onDone = { screen.value = AppScreen.HOME })
                     }
                 }
             }
@@ -184,6 +192,7 @@ private fun HomeScreen(
 ) {
     val session by BudsSessionManager.state.collectAsState()
     val generic by GenericHeadphonesStore.devices.collectAsState()
+    val budsAdapted by AdaptedDevicesStore.freeBudsAdapted.collectAsState()
     val context = LocalContext.current
     var infoDevice by remember { mutableStateOf<GenericHeadphone?>(null) }
     Column(
@@ -218,33 +227,39 @@ private fun HomeScreen(
             }
         }
         Spacer(Modifier.height(18.dp))
-        Text(
-            text = "已适配设备",
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(10.dp))
-        DeviceTile(state = session, onClick = onOpenDevice)
-        Spacer(Modifier.height(16.dp))
-        Text(
-            text = "已添加的耳机",
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(10.dp))
-        if (generic.isEmpty()) {
+        if (budsAdapted) {
             Text(
-                text = "连接其他蓝牙耳机后会自动加入这里：仅弹出电量弹窗，并显示型号对应的静态图片。",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.outline,
-                modifier = Modifier.padding(horizontal = 4.dp),
+                text = "已适配设备",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        } else {
+            Spacer(Modifier.height(10.dp))
+            DeviceTile(state = session, onClick = onOpenDevice)
+            Spacer(Modifier.height(16.dp))
+        }
+        if (generic.isNotEmpty()) {
+            Text(
+                text = "已添加的耳机",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(10.dp))
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 generic.forEach { device ->
                     GenericDeviceTile(device = device, onClick = { infoDevice = device })
                 }
             }
+        }
+        if (!budsAdapted && generic.isEmpty()) {
+            Text(
+                text =
+                    "还没有已适配的耳机\n连接任意蓝牙耳机后会自动出现在这里：\n" +
+                        "· 华为 FreeBuds 6i 连接后显示完整控制面板入口；\n" +
+                        "· 其他蓝牙耳机显示为电量弹窗 + 静态类型图。",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.outline,
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
         }
         Spacer(Modifier.height(20.dp))
     }
@@ -429,6 +444,134 @@ private fun GenericDeviceTile(
             }
             Text("›", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.outline)
         }
+    }
+}
+
+/** First-launch onboarding: the app asks for its core permissions before showing the home page. */
+@Composable
+private fun PermissionsScreen(onDone: () -> Unit) {
+    val context = LocalContext.current
+    var refresh by remember { mutableIntStateOf(0) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) refresh++
+            }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    val permissionLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { refresh++ }
+    val overlayAllowed = remember(refresh) { Settings.canDrawOverlays(context) }
+    val notificationsOn = remember(refresh) { NotificationManagerCompat.from(context).areNotificationsEnabled() }
+    val bluetoothOn = remember(refresh) { bluetoothGranted(context) }
+    val coreReady = overlayAllowed && notificationsOn && bluetoothOn
+
+    Column(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .safeDrawingPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp),
+    ) {
+        Spacer(Modifier.height(20.dp))
+        Text("欢迎使用", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
+        Text("跨生态耳机弹窗", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = "不限手机与耳机品牌。开始前需要先授予以下权限，应用才能在耳机连接时自动弹出卡片。",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(18.dp))
+        Surface(
+            shape = RoundedCornerShape(20.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                PermissionRow(
+                    title = "悬浮窗权限（必需）",
+                    subtitle = "在其他应用上层显示耳机弹窗卡片",
+                    granted = overlayAllowed,
+                ) {
+                    val intent =
+                        Intent(
+                            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                            Uri.parse("package:${context.packageName}"),
+                        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    runCatching { context.startActivity(intent) }
+                }
+                SettingsDivider()
+                PermissionRow(
+                    title = "通知权限（必需）",
+                    subtitle = "无悬浮窗权限或锁屏时改用通知展示，并显示监听服务状态",
+                    granted = notificationsOn,
+                ) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        permissionLauncher.launch(arrayOf(Manifest.permission.POST_NOTIFICATIONS))
+                    } else {
+                        runCatching {
+                            context.startActivity(
+                                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                    .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                            )
+                        }
+                    }
+                }
+                SettingsDivider()
+                PermissionRow(
+                    title = "蓝牙权限（必需）",
+                    subtitle = "发现并连接耳机（附近设备）",
+                    granted = bluetoothOn,
+                ) {
+                    permissionLauncher.launch(bluetoothPermissions())
+                }
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+        Text(
+            text = "建议（非必需）",
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(8.dp))
+        Surface(
+            shape = RoundedCornerShape(20.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                Text(
+                    text = "· 电池无限制：省电策略设为「无限制」\n· 自启动：在系统应用设置中允许本应用自启动，并在最近任务中锁定本应用。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(onClick = { openBatterySettings(context) }, modifier = Modifier.fillMaxWidth()) {
+                    Text("打开电池设置")
+                }
+            }
+        }
+        Spacer(Modifier.height(22.dp))
+        Button(
+            onClick = onDone,
+            enabled = coreReady,
+            modifier = Modifier.fillMaxWidth().height(52.dp),
+        ) {
+            Text(if (coreReady) "全部就绪，进入应用" else "请先授予以上核心权限")
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = "已授权项会自动打勾；从系统设置返回后状态会即时刷新。",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.outline,
+        )
+        Spacer(Modifier.height(18.dp))
     }
 }
 
@@ -741,6 +884,11 @@ private fun bluetoothPermissions(): Array<String> =
     } else {
         arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
     }
+
+private fun corePermissionsGranted(context: Context): Boolean =
+    Settings.canDrawOverlays(context) &&
+        NotificationManagerCompat.from(context).areNotificationsEnabled() &&
+        bluetoothGranted(context)
 
 private fun bluetoothGranted(context: Context): Boolean =
     bluetoothPermissions().all {

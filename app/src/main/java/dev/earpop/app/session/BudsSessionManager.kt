@@ -3,6 +3,7 @@ package dev.earpop.app.session
 import android.bluetooth.BluetoothDevice
 import android.content.Context
 import dev.earpop.app.diagnostics.DiagnosticsLog
+import dev.earpop.app.settings.AdaptedDevicesStore
 import dev.earpop.app.settings.SettingsStore
 import dev.earpop.app.transport.BluetoothRfcommTransport
 import dev.earpop.app.ui.model.BudsConnection
@@ -88,6 +89,8 @@ object BudsSessionManager {
                         alias = previousAlias,
                         bleScanEnabled = previousBleScan,
                     )
+                // The earbuds were paired/connected here: the home page may now show the 6i tile.
+                appContext?.let { AdaptedDevicesStore.markFreeBudsAdapted(it) }
                 val client = SppClient(BluetoothRfcommTransport(target))
                 try {
                     client.connect()

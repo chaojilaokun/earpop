@@ -22,6 +22,7 @@ object SettingsStore {
     private val CARD_STYLE = stringPreferencesKey("card_style")
     private val CARD_BG_URI = stringPreferencesKey("card_bg_uri")
     private val GENERIC_HEADPHONES = stringPreferencesKey("generic_headphones")
+    private val FREEBUDS_ADAPTED = booleanPreferencesKey("freebuds6i_adapted")
 
     suspend fun alias(context: Context): String? =
         context.earpopDataStore.data
@@ -88,5 +89,15 @@ object SettingsStore {
         json: String,
     ) {
         context.earpopDataStore.edit { prefs -> prefs[GENERIC_HEADPHONES] = json }
+    }
+
+    /** True once a HUAWEI FreeBuds 6i has actually been connected/adapted on this phone. */
+    suspend fun freeBudsAdapted(context: Context): Boolean = context.earpopDataStore.data.first()[FREEBUDS_ADAPTED] ?: false
+
+    suspend fun setFreeBudsAdapted(
+        context: Context,
+        value: Boolean,
+    ) {
+        context.earpopDataStore.edit { prefs -> prefs[FREEBUDS_ADAPTED] = value }
     }
 }

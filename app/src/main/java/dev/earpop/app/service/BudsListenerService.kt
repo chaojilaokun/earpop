@@ -30,6 +30,7 @@ import dev.earpop.app.MainActivity
 import dev.earpop.app.diagnostics.DiagnosticsLog
 import dev.earpop.app.generic.GenericHeadphonesStore
 import dev.earpop.app.session.BudsSessionManager
+import dev.earpop.app.settings.AdaptedDevicesStore
 import dev.earpop.app.settings.CardAppearanceStore
 import dev.earpop.app.settings.SettingsStore
 import dev.earpop.app.ui.model.BudsConnection
@@ -70,6 +71,7 @@ class BudsListenerService : Service() {
         BudsSessionManager.init(applicationContext)
         CardAppearanceStore.init(applicationContext)
         GenericHeadphonesStore.init(applicationContext)
+        AdaptedDevicesStore.init(applicationContext)
         createListenerChannel()
         try {
             val notification =

@@ -10,11 +10,13 @@ Kotlin + Jetpack Compose + Material 3，**GPL-3.0**；主线无需 Root，不依
 
 | 版本 | 文件 | 大小 | 说明 |
 |---|---|---|---|
-| v0.1.0 | [**earpop-v0.1.0.apk**](https://github.com/chaojilaokun/earpop/releases/download/v0.1.0/earpop-v0.1.0.apk)（[仓库内副本](dist/earpop-v0.1.0.apk)） | 18.5 MB | Android 8.0+（minSdk 26）；直接下载安装 |
+| v0.1.1 | [**earpop-v0.1.1.apk**](https://github.com/chaojilaokun/earpop/releases/download/v0.1.1/earpop-v0.1.1.apk)（[仓库内副本](dist/earpop-v0.1.1.apk)） | 17.3 MB | Android 8.0+（minSdk 26）；直接下载安装（最新） |
 
-- SHA-256：`0de2fbde0a9449d94e982cb0e732f38bfb74798a5e77f496342ee20cb051763a`
-- 首次打开请按引导授予权限：悬浮窗、通知、蓝牙（附近设备），并在系统设置中允许「自启动」/ 省电策略设为「无限制」，以保证后台连接弹窗稳定工作（应用内「使用说明」有图文步骤）。
-- v0.1.0 为开发阶段构建（debug 签名）；正式上架商店前需换成自己的 release 签名。
+- SHA-256：`95ef2ad48f46fdeba64f98c7445227ce7fc3d579c122210cf937a5828e321508`
+- **首次启动会先进入权限引导页**：依次授予「悬浮窗、通知、蓝牙（附近设备）」三个必需权限后才能进入主页；同时建议打开电池无限制 / 自启动（应用内「使用说明」有步骤）。
+- v0.1.1 更新：新增首次启动权限引导页；**主页只显示实际已适配的耳机**（华为 FreeBuds 6i 需要连接适配过才会出现；新安装不会预置任何设备），其他蓝牙耳机连接后自动加入「已添加的耳机」。
+- 历史版本 v0.1.0 仍可在 [Releases](https://github.com/chaojilaokun/earpop/releases) 下载。
+- v0.1.x 为开发阶段构建（debug 签名）；正式上架商店前需换成自己的 release 签名。
 
 ## 截图
 
@@ -43,6 +45,8 @@ Kotlin + Jetpack Compose + Material 3，**GPL-3.0**；主线无需 Root，不依
 
 - 目前 **协议级深度适配** 的是 HUAWEI FreeBuds 6i（完整控制面板）；**其余任意耳机** 走通用接入（自动弹窗 + 电量 + 类型静态图 + 首页小框）。
 - 应用逻辑与手机品牌无关：任何 Android 8.0+ 手机均可安装使用；卡片、监听、通知、自启动引导都是标准 Android API。
+- **首次启动先要权限**：启动即显示权限引导页（悬浮窗 / 通知 / 蓝牙，必需；电池无限制与自启动为建议），三项必需权限全部授予后才可进入主页。
+- **主页不预置设备**：只有真正连接/适配过的耳机才会出现在主页——FreeBuds 6i 需适配（连接过）后出现「已适配设备」入口，其他蓝牙耳机连接后自动加入「已添加的耳机」小框；全新安装显示空状态提示。
 - 想贡献更多型号的协议适配，欢迎提交抓包与命令表 PR（参考 `protocol/` 与 `devices/` 的现有结构）。
 
 ## 支持的设备
