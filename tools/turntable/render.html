@@ -1,0 +1,234 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#363636} canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="c" width="900" height="397"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from './RoomEnvironment.js';
+
+async function log(msg) {
+  try { await fetch('/log', { method: 'POST', body: String(msg) }); } catch (e) {}
+}
+
+try {
+  const W = 900, H = 397, N = 208;
+  const canvas = document.getElementById('c');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, alpha: false });
+  renderer.setSize(W, H, false);
+  renderer.setPixelRatio(1);
+  renderer.setClearColor(0x363636, 1);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 0.9;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+  const scene = new THREE.Scene();
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+  // ---- camera: orthographic, view width 2.6 units (matches reference crop aspect 900x397)
+  const viewW = 2.6;
+  const viewH = viewW * H / W;
+  const cam = new THREE.OrthographicCamera(-viewW / 2, viewW / 2, viewH / 2, -viewH / 2, 0.1, 100);
+  cam.position.set(0, -0.13, 10);
+  cam.lookAt(0, -0.13, 0);
+
+  // ---- lights
+  const key = new THREE.DirectionalLight(0xffffff, 2.0);
+  key.position.set(2.6, 3.6, 4.6);
+  scene.add(key);
+  const rim = new THREE.DirectionalLight(0xbfc8ff, 0.9);
+  rim.position.set(-3.6, 1.6, -3.2);
+  scene.add(rim);
+  const fill = new THREE.DirectionalLight(0xffeef5, 0.35);
+  fill.position.set(-2.2, -1.2, 3.2);
+  scene.add(fill);
+
+  // ---- materials
+  const lavender = new THREE.MeshPhysicalMaterial({
+    color: 0xa999d9, roughness: 0.24, metalness: 0.0,
+    clearcoat: 0.85, clearcoatRoughness: 0.14, envMapIntensity: 0.75,
+  });
+  const tipMat = new THREE.MeshPhysicalMaterial({
+    color: 0xc4b7e2, roughness: 0.55, metalness: 0.0, sheen: 0.5,
+    sheenColor: new THREE.Color(0xffffff), envMapIntensity: 0.55,
+  });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x15141d, roughness: 0.35, metalness: 0.1 });
+  const seamMat = new THREE.MeshStandardMaterial({ color: 0x3b3750, roughness: 0.55, metalness: 0.2 });
+  const buttonMat = new THREE.MeshPhysicalMaterial({ color: 0xb4a8dc, roughness: 0.35, clearcoat: 0.6, envMapIntensity: 0.9 });
+
+  function textTexture(text, px, color, cw, ch, vertical, spacing) {
+    const c = document.createElement('canvas');
+    c.width = cw; c.height = ch;
+    const g = c.getContext('2d');
+    g.clearRect(0, 0, cw, ch);
+    g.fillStyle = color;
+    g.font = `700 ${px}px Arial, Helvetica, sans-serif`;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    if (vertical) {
+      for (let i = 0; i < text.length; i++) {
+        const step = (ch - px * 1.2) / Math.max(text.length - 1, 1);
+        g.fillText(text[i], cw / 2, px * 0.6 + i * step);
+      }
+    } else {
+      const total = text.length * px * 0.62 + (text.length - 1) * (spacing || 0);
+      let x = cw / 2 - total / 2 + px * 0.31;
+      for (const ch2 of text) {
+        g.fillText(ch2, x, ch / 2);
+        x += px * 0.62 + (spacing || 0);
+      }
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 8;
+    return t;
+  }
+
+  // ================= CASE =================
+  // measured proportions (reference): width 1.23, height 0.973, depth 0.70
+  const caseG = new THREE.Group();
+  caseG.position.set(0.63, -0.150, 0);
+  scene.add(caseG);
+
+  const cw = 1.23, ch = 0.973, cd = 0.70;
+  const bodyMat = lavender;
+  const caseBody = new THREE.Mesh(new THREE.SphereGeometry(0.5, 128, 96), bodyMat);
+  caseBody.scale.set(cw, ch, cd);
+  caseG.add(caseBody);
+
+  // lid seam ring at y = +0.195
+  {
+    const y = 0.195;
+    const yn = y / (ch / 2);
+    const rr = 0.5 * cw * Math.sqrt(1 - yn * yn);
+    const zr = 0.5 * cd * Math.sqrt(1 - yn * yn);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(rr, 0.0042, 8, 200), seamMat);
+    ring.rotation.x = Math.PI / 2;
+    ring.scale.y = zr / rr;
+    ring.position.y = y;
+    caseG.add(ring);
+  }
+
+  // HUAWEI logo on the front
+  {
+    const tex = textTexture('HUAWEI', 46, '#4a4560', 512, 96, false, 10);
+    const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false });
+    const logo = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.068), mat);
+    logo.position.set(0, -0.045, 0.3525);
+    caseG.add(logo);
+  }
+  // small LED dot
+  {
+    const dot = new THREE.Mesh(new THREE.CircleGeometry(0.011, 24), seamMat);
+    dot.position.set(0, -0.135, 0.3495);
+    caseG.add(dot);
+  }
+  // side button
+  {
+    const btn = new THREE.Mesh(new THREE.SphereGeometry(0.05, 32, 24), buttonMat);
+    btn.scale.set(0.12, 1.0, 1.0);
+    btn.position.set(cw / 2 - 0.002, -0.02, 0.10);
+    caseG.add(btn);
+  }
+
+  // ================= EARBUDS =================
+  const budsG = new THREE.Group();
+  budsG.position.set(-0.732, -0.087, 0);
+  scene.add(budsG);
+
+  function makeBud() {
+    const g = new THREE.Group();
+    const inner = new THREE.Group();
+
+    // head
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 96, 72), lavender);
+    head.scale.set(1.15, 1.0, 0.86);
+    head.position.set(0, 0.105, 0);
+    inner.add(head);
+
+    // ear tip
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.155, 72, 56), tipMat);
+    tip.scale.set(1.0, 0.98, 1.05);
+    tip.position.set(0, 0.095, 0.145);
+    inner.add(tip);
+
+    // tip mesh ring + inner disc
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.012, 10, 56), darkMat);
+    ring.position.set(0, 0.095, 0.296);
+    inner.add(ring);
+    const hole = new THREE.Mesh(new THREE.CircleGeometry(0.032, 40), darkMat);
+    hole.position.set(0, 0.095, 0.300);
+    inner.add(hole);
+
+    // stem
+    const stem = new THREE.Mesh(new THREE.CapsuleGeometry(0.07, 0.20, 16, 40), lavender);
+    stem.scale.set(1, 1, 0.8);
+    stem.position.set(0, -0.21, 0);
+    inner.add(stem);
+
+    // top vent (dark oval on the head)
+    const vent = new THREE.Mesh(new THREE.SphereGeometry(0.018, 24, 16), darkMat);
+    vent.scale.set(1.6, 0.6, 1.2);
+    vent.position.set(-0.095, 0.283, 0.085);
+    vent.rotation.z = 0.35;
+    inner.add(vent);
+
+    // stem logo
+    {
+      const tex = textTexture('HUAWEI', 24, '#6a6489', 64, 300, true, 0);
+      const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false });
+      const logo = new THREE.Mesh(new THREE.PlaneGeometry(0.052, 0.20), mat);
+      logo.position.set(0, -0.245, 0.0568);
+      inner.add(logo);
+    }
+
+    inner.scale.setScalar(0.9);
+    inner.position.y = 0.025;
+    g.add(inner);
+    return g;
+  }
+
+  const budR = makeBud();
+  budR.position.set(-0.255, 0, 0);
+  budsG.add(budR);
+
+  const budL = makeBud();
+  budL.scale.x = -1;
+  budL.position.set(0.255, 0, 0);
+  budsG.add(budL);
+
+  // ================= RENDER LOOP =================
+  const qs = new URLSearchParams(location.search);
+  const single = qs.get('single');
+  const frames = [];
+  for (let i = 0; i < N; i++) frames.push(i);
+  const list = single !== null ? [parseInt(single, 10)] : frames;
+
+  for (const i of list) {
+    const theta = (i / N) * Math.PI * 2;
+    caseG.rotation.y = theta;
+    budsG.rotation.y = theta;
+    renderer.render(scene, cam);
+    const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+    if (single !== null) {
+      await fetch('/save?name=preview.png', { method: 'POST', body: blob });
+      break;
+    }
+    const name = 'f' + String(i).padStart(3, '0') + '.png';
+    await fetch('/save?name=' + name, { method: 'POST', body: blob });
+  }
+  await fetch('/done', { method: 'POST' });
+  window.__done__ = true;
+  await log('render complete: ' + list.length + ' frames');
+} catch (e) {
+  await log('ERROR ' + (e && e.stack ? e.stack : e));
+  window.__error__ = String(e);
+}
+</script>
+</body>
+</html>

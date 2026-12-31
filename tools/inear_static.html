@@ -1,0 +1,128 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>html,body{margin:0;background:transparent} canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="c" width="900" height="600"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from './RoomEnvironment.js';
+
+try {
+  const W = 900, H = 600;
+  const canvas = document.getElementById('c');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, alpha: true });
+  renderer.setSize(W, H, false);
+  renderer.setPixelRatio(2);
+  renderer.setClearColor(0x000000, 0);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.0;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+  const scene = new THREE.Scene();
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+  // orthographic camera, wide enough for a pair of earbuds
+  const viewW = 1.78;
+  const viewH = viewW * H / W;
+  const cam = new THREE.OrthographicCamera(-viewW / 2, viewW / 2, viewH / 2, -viewH / 2, 0.1, 100);
+  cam.position.set(0, 0.0, 10);
+  cam.lookAt(0, 0.0, 0);
+
+  // soft studio lights (same mood as the space-grey over-ear render)
+  const key = new THREE.DirectionalLight(0xffffff, 2.1);
+  key.position.set(2.6, 3.6, 4.6);
+  scene.add(key);
+  const rim = new THREE.DirectionalLight(0xbfc8ff, 0.8);
+  rim.position.set(-3.6, 1.6, -3.2);
+  scene.add(rim);
+  const fill = new THREE.DirectionalLight(0xffeef5, 0.35);
+  fill.position.set(-2.2, -1.2, 3.2);
+  scene.add(fill);
+
+  // space-grey soft materials
+  const bodyMat = new THREE.MeshPhysicalMaterial({ color: 0xb4b8c1, roughness: 0.42, metalness: 0.0, clearcoat: 0.45, clearcoatRoughness: 0.30, envMapIntensity: 0.65 });
+  const tipMat = new THREE.MeshPhysicalMaterial({ color: 0xd2d5db, roughness: 0.66, metalness: 0.0, sheen: 0.35, sheenColor: new THREE.Color(0xffffff), envMapIntensity: 0.45 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x5b5f67, roughness: 0.5, metalness: 0.1 });
+  const seamMat = new THREE.MeshStandardMaterial({ color: 0x878b94, roughness: 0.55, metalness: 0.15 });
+
+  function makeBud() {
+    const g = new THREE.Group();
+    const inner = new THREE.Group();
+
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 96, 72), bodyMat);
+    head.scale.set(1.15, 1.0, 0.86);
+    head.position.set(0, 0.105, 0);
+    inner.add(head);
+
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.155, 72, 56), tipMat);
+    tip.scale.set(1.0, 0.98, 1.05);
+    tip.position.set(0, 0.095, 0.145);
+    inner.add(tip);
+
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.012, 10, 56), darkMat);
+    ring.position.set(0, 0.095, 0.296);
+    inner.add(ring);
+    const hole = new THREE.Mesh(new THREE.CircleGeometry(0.032, 40), darkMat);
+    hole.position.set(0, 0.095, 0.300);
+    inner.add(hole);
+
+    const stem = new THREE.Mesh(new THREE.CapsuleGeometry(0.07, 0.20, 16, 40), bodyMat);
+    stem.scale.set(1, 1, 0.8);
+    stem.position.set(0, -0.21, 0);
+    inner.add(stem);
+
+    // stem seam + small charge contact pill
+    const seam = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.0035, 8, 60), seamMat);
+    seam.rotation.x = Math.PI / 2;
+    seam.scale.z = 0.8;
+    seam.position.set(0, -0.145, 0);
+    inner.add(seam);
+
+    const pill = new THREE.Mesh(new THREE.CapsuleGeometry(0.012, 0.03, 6, 16), seamMat);
+    pill.position.set(0, -0.322, 0.0);
+    inner.add(pill);
+
+    const vent = new THREE.Mesh(new THREE.SphereGeometry(0.018, 24, 16), darkMat);
+    vent.scale.set(1.6, 0.6, 1.2);
+    vent.position.set(-0.095, 0.283, 0.085);
+    vent.rotation.z = 0.35;
+    inner.add(vent);
+
+    inner.scale.setScalar(0.92);
+    inner.position.y = 0.02;
+    g.add(inner);
+    return g;
+  }
+
+  const gAll = new THREE.Group();
+  gAll.position.set(0, -0.02, 0);
+  scene.add(gAll);
+
+  const budL = makeBud();
+  budL.position.set(-0.21, 0.0, 0.0);
+  budL.rotation.set(0.0, 0.55, 0.20);
+  gAll.add(budL);
+
+  const budR = makeBud();
+  budR.scale.x = -1;
+  budR.position.set(0.24, -0.04, -0.05);
+  budR.rotation.set(0.02, 0.62, -0.18);
+  gAll.add(budR);
+
+  renderer.render(scene, cam);
+  const url = canvas.toDataURL('image/png');
+  window.__png__ = url;
+  window.__done__ = true;
+  await fetch('/save-inear?data=' + encodeURIComponent(url.split(',')[1])).catch(() => {});
+} catch (e) {
+  window.__error__ = String(e && e.stack ? e.stack : e);
+  console.error(e);
+}
+</script>
+</body>
+</html>

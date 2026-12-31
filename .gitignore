@@ -1,0 +1,25 @@
+# Android / Gradle
+.gradle/
+.kotlin/
+build/
+**/build/
+local.properties
+.cxx/
+captures/
+*.apk
+*.aab
+*.iml
+.idea/
+*.keystore
+*.jks
+
+# Local-only development logs & verification notes (contain personal device data)
+notes.md
+plan.md
+docs/acceptance.md
+docs/experimental-verification.md
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp

@@ -1,0 +1,706 @@
+{
+  "schema": 1,
+  "id": "huawei_freebuds_6i",
+  "name": "HUAWEI FreeBuds 6i",
+  "status": "draft-p0",
+  "updated": "2026-12-31",
+  "sources": {
+    "HuaweiPods": {
+      "repo": "Nshpiter/HuaweiPods",
+      "commit": "5d78d64596283b7cc16e3984e26c9856110d02f7",
+      "license": "GPL-3.0"
+    },
+    "OpenFreebuds": {
+      "repo": "melianmiko/OpenFreebuds",
+      "commit": "d362277b14e5be3cebcf654e2d97cd1855717f55",
+      "license": "GPL-3.0"
+    },
+    "librebuds": {
+      "repo": "librebuds/librebuds",
+      "commit": "0aa3ef05c72633eb56c6f5d9a3c65abda05c6604",
+      "license": "GPL-3.0"
+    },
+    "HyperEars": {
+      "repo": "silverpoetry/HyperEars",
+      "commit": "3bf2eb240d56b574a594288d548f5ab9d6c2871c",
+      "license": "GPL-3.0"
+    },
+    "TWS-Pods-PC": {
+      "repo": "Zhaoyi-ya/TWS-Pods-PC",
+      "commit": "3350f424c1ab69c4bc6cff92dd7b603fb0025db2",
+      "license": "GPL-3.0"
+    }
+  },
+  "field_notes": {
+    "payload": "从 service 字节开始到最后一个 TLV 的“body”十六进制（不含 5A/len/flag/CRC）。含 {name} 的为模板，需替换后重算长度与 CRC。",
+    "frame_example": "完整链路帧（含 CRC），均为参考仓库源码或测试中的原样字节；模板命令可不填。",
+    "direction": "host_to_earbuds = 手机→耳机；earbuds_to_host = 耳机→手机（推送/回包）。",
+    "verified": "true = 参考仓库中存在明确标注为 FreeBuds 6i 的抓包/官方向量/6i 专项测试；false = 仅代码路径、家族抓包或文档声明，按未验证对待（UI 标「实验」）。",
+    "evidence": "captured_6i | setter_captured_6i | code_6i_route | doc_6i | family_capture | conflicting | unverified"
+  },
+  "identity": {
+    "modelId": ["000153"],
+    "productId": ["ZAAK"],
+    "btNames": ["HUAWEI FreeBuds 6i"],
+    "normalizedAliases": ["huaweifreebuds6i", "freebuds6i"],
+    "matchPriority": ["modelId", "productId", "btName"],
+    "sources": [
+      "librebuds@0aa3ef05:profiles/freebuds-6i.json:4-15",
+      "HuaweiPods@5d78d645:app/src/main/java/moe/chenxy/huaweipods/pods/DeviceCapabilities.kt:118-129",
+      "HuaweiPods@5d78d645:app/src/main/java/moe/chenxy/huaweipods/pods/HuaweiDeviceInfoRoutePolicy.kt:13-16"
+    ]
+  },
+  "colors": [
+    { "id": "sky_white", "name": "天际白", "uiHex": null, "protocolValue": null, "verified": false },
+    { "id": "stream_purple", "name": "流光紫", "uiHex": null, "protocolValue": null, "verified": false },
+    { "id": "night_black", "name": "幻夜黑", "uiHex": null, "protocolValue": null, "verified": false }
+  ],
+  "colorNotes": "三种官方配色名称来自任务文档；refs 中没有任何 6i 配色→协议值映射（librebuds ColourVariants.kt:29-31 无 6i 条目），切换依据需真机抓包确认。",
+  "transport": {
+    "kind": "rfcomm_spp",
+    "serviceUuid": "00001101-0000-1000-8000-00805F9B34FB",
+    "secure": true,
+    "channelSelection": "sdp-first",
+    "observedScn": 1,
+    "observedScnEvidence": "user-device dumpsys bluetooth_manager (2026-12-31, Redmi 24129RT7CC / Android 17 / HyperOS V816): RFCOMM Connection opened : ...:3a:b6 handle:25 scn:1 dlci:2 mtu:990; channel resolved by SDP with the standard SPP UUID, not hard-coded.",
+    "runtimeFallbackProbe": {
+      "enabled": false,
+      "channels": [1, 8],
+      "note": "仅在 SDP 连接失败后可考虑运行时探测；不得写死通道。OpenFreebuds 6i profile 直接写端口 1；HuaweiPods 在安全/非安全 SPP 失败后探测通道 1..8；HyperEars 对华为家族试探 1、16。"
+    },
+    "sources": [
+      "librebuds@0aa3ef05:android/app/src/main/java/io/github/librebuds/bt/RfcommLinkFactory.kt:13-25,44-46",
+      "HuaweiPods@5d78d645:app/src/main/java/moe/chenxy/huaweipods/pods/HuaweiL2capAncController.kt:549-569",
+      "OpenFreebuds@d362277b:openfreebuds/driver/huawei/driver/per_model/buds_6i.py:11",
+      "HyperEars@3bf2eb24:integration/src/main/java/dev/hyperears/integration/HuaweiFreebudsProtocolAdapter.kt:83-87,166-169"
+    ],
+    "conflict": "任务文档称社区在 Pro 3/4 抓到私有 UUID 00000000-0000-0000-0009-aabbccddeeff（端口 1）；7 个参考仓库快照中检索不到该 UUID，实际使用的是标准 SPP UUID 走 SDP（librebuds、HuaweiPods）。以 refs 为准记入待实机确认项。"
+  },
+  "framing": {
+    "kind": "huawei_0x5a",
+    "layout": "5A <len:u16_be> 00 <service:u8> <command:u8> <TLV...> <crc:u16_be>",
+    "lenRule": "len = 1（flag 字节）+ len(service + command + TLVs)；总帧长 = len + 5；TLV 边界同样以 len+5-2 为准。",
+    "flag": "00",
+    "tlv": "type:u8, length:u8, value[length]",
+    "crc": {
+      "algorithm": "CRC-16/XMODEM",
+      "poly": "0x1021",
+      "init": "0x0000",
+      "reflectIn": false,
+      "reflectOut": false,
+      "xorOut": "0x0000",
+      "byteOrder": "big-endian",
+      "covers": "CRC 之前的全部字节（含 5A、len、flag、service、command、TLV）",
+      "checkValueASCII123456789": "0x31C3"
+    },
+    "maxFrameBytes": 4096,
+    "sources": [
+      "librebuds@0aa3ef05:android/protocol/src/main/kotlin/io/github/librebuds/protocol/frame/LinkFrame.kt:3-25",
+      "OpenFreebuds@d362277b:openfreebuds/driver/huawei/package.py:99-115",
+      "HyperEars@3bf2eb24:protocol/src/main/java/dev/hyperears/protocol/huawei/HuaweiFreebudsSppCodec.kt:109-145",
+      "HuaweiPods@5d78d645:app/src/main/java/moe/chenxy/huaweipods/pods/HuaweiRfcommResponseParser.kt:184-199"
+    ],
+    "conflict": "个别二手笔记把长度写成小端；实际帧 5A 00 09 00 表示 len=0x0009，即大端。HuaweiPods 解析器只处理高字节为 0 的短帧，结果与短帧大端一致。"
+  },
+  "capabilities": {
+    "battery": { "status": "verified", "evidence": "captured_6i" },
+    "noiseControl": { "status": "verified", "evidence": "captured_6i" },
+    "equalizer": { "status": "verified", "evidence": "captured_6i" },
+    "lowLatency": {
+      "status": "experimental",
+      "evidence": "setter_captured_6i",
+      "readback": "none_reliable",
+      "display": "last_successful_write_and_reapply",
+      "note": "2B/6C 只有写命令证据；界面显示「最近一次成功写入并重连重发」，不宣称实时开关状态。"
+    },
+    "gestures": {
+      "doubleTap": { "status": "verified", "evidence": "captured_6i", "sides": ["left", "right"], "actions": ["play_pause", "next"], "inCall": true },
+      "tripleTap": { "status": "verified", "evidence": "captured_6i", "sides": ["left", "right"], "actions": ["next", "previous", "none"] },
+      "longPress": { "status": "experimental", "evidence": "code_6i_route", "note": "OpenFreebuds 有 6i 实机抓包（长按接听/拒接帧），可选动作在 OpenFreebuds 与 HuaweiPods 之间不一致（语音助手是否可选）。" },
+      "swipe": { "status": "experimental", "evidence": "conflicting", "note": "两个参考写的 TLV 布局不同：HuaweiPods 按侧开写；OpenFreebuds 同时写 TLV1/TLV2 且仅开放音量/关。" },
+      "separateSwipeUpDown": { "status": "unsupported_evidence", "note": "未找到 6i 上滑/下滑分开配置的字节证据；任务文档要求的 5 种手势×左右耳超出 refs 可证实范围。" }
+    },
+    "wearDetection": { "status": "experimental", "evidence": "code_6i_route" },
+    "findEarbuds": { "status": "experimental", "evidence": "code_6i_route" },
+    "dualConnectSwitch": { "status": "experimental", "evidence": "doc_6i" },
+    "multipointDeviceList": { "status": "experimental", "evidence": "family_capture", "note": "2B/31 枚举、2B/32 首选、2B/33 断开/切换只在 FreeBuds 6 等机型有向量，6i 未验证。" },
+    "soundQuality": { "status": "experimental", "evidence": "doc_6i" },
+    "bleOpenCaseScan": { "status": "experimental", "evidence": "unverified", "defaultEnabled": false, "note": "6i 不支持 Fast Pair（任务文档与 refs 无冲突）；librebuds 只解 0xFDEE 服务数据，且无 6i beacon 样本。默认关闭，设置页注明耗电影响。" },
+    "spatialAudio": { "status": "unsupported", "note": "任务文档明确 6i 不支持空间音频。" },
+    "firmwareUpdate": { "status": "unsupported" }
+  },
+  "equalizer": {
+    "builtInIds": [1, 2, 3, 9],
+    "bands": 10,
+    "bandCentersHz": [60, 120, 250, 500, 1000, 2000, 4000, 8000, 12000, 16000],
+    "bandCentersNote": "10 段频点按任务文档「60Hz 到 16kHz」给出 10 个常用中心频率，仅用于 UI；协议按 10 个有符号单字节增益发送，refs 未逐段绑定具体频率。",
+    "gainRange": [-60, 60],
+    "customSlots": ["0x64", "0x65", "0x66"],
+    "customNameMaxBytes": 24,
+    "writeOperation": "0x01",
+    "presets": [
+      { "id": 1, "name": "默认", "kind": "builtin", "verified": true },
+      { "id": 2, "name": "低音增强", "kind": "builtin", "verified": true },
+      { "id": 3, "name": "高音增强", "kind": "builtin", "verified": true },
+      { "id": 9, "name": "清晰人声", "kind": "builtin", "verified": true },
+      { "id": 200, "name": "古典交响", "kind": "fake_builtin_curve", "curve": [15, 15, 10, -5, 15, 25, 15, -5, 50, 45], "verified": false, "evidence": "OpenFreebuds FAKE_BUILT_IN_PRESETS，按自定义曲线写入" },
+      { "id": 201, "name": "Hi-Fi 现场", "kind": "fake_builtin_curve", "curve": [-5, 20, 30, 10, 0, 0, -25, -10, 10, 0], "verified": false, "evidence": "OpenFreebuds FAKE_BUILT_IN_PRESETS，按自定义曲线写入" }
+    ],
+    "sources": [
+      "HuaweiPods@5d78d645:app/src/test/java/moe/chenxy/huaweipods/pods/HuaweiEqualizerCodecTest.kt:11-79,137-144",
+      "HuaweiPods@5d78d645:app/src/main/java/moe/chenxy/huaweipods/pods/HuaweiEqualizerCodec.kt:56-145",
+      "OpenFreebuds@d362277b:openfreebuds/driver/huawei/handler/config_equalizer.py:9-24,191-257,323-337"
+    ]
+  },
+  "commands": [
+    {
+      "id": "device.info.read",
+      "feature": "identity",
+      "command": "01 07",
+      "payload": "01070100020003000400050006000700080009000A000B000C000F0018001900",
+      "frame_example": "5A00210001070100020003000400050006000700080009000A000B000C000F0018001900DFF3",
+      "direction": "host_to_earbuds",
+      "readback": "01/07 回包 TLV：固件、序列号、SKU/modelId 等；6i 的 modelId 000153 用于路由",
+      "source": [
+        "HuaweiPods@5d78d645:app/src/main/java/moe/chenxy/huaweipods/pods/HuaweiAncPackets.kt:7-13,97-101",
+        "HuaweiPods@5d78d645:app/src/test/java/moe/chenxy/huaweipods/pods/HuaweiAncPacketsTest.kt:256-270"
+      ],
+      "verified": false,
+      "evidence": "family_capture",
+      "notes": "查询帧为现代家族已验证向量，6i 仅由 modelId 路由与 6i 测试使用通道间接覆盖。"
+    },
+    {
+      "id": "battery.read",
+      "feature": "battery",
+      "command": "01 08",
+      "payload": "0108010002000300",
+      "frame_example": "5A0009000108010002000300FBB9",
+      "direction": "host_to_earbuds",
+      "readback": "01/08 或 01/27：TLV 02 = [左, 右, 仓] 百分比；TLV 03 = 同序充电标志（非 0 即充电）；6i 忽略 TLV 05 的可用性语义，0% 视为不可用/未连接",
+      "source": [
+        "HuaweiPods@5d78d645:app/src/main/java/moe/chenxy/huaweipods/pods/HuaweiAncPackets.kt:5-6,94-95",
+        "HuaweiPods@5d78d645:app/src/test/java/moe/chenxy/huaweipods/pods/HuaweiRfcommResponseParserTest.kt:153-166,212-247",
+        "OpenFreebuds@d362277b:openfreebuds/driver/huawei/handler/battery.py:19-33"
+      ],
+      "verified": true,
+      "evidence": "captured_6i",
+      "notes": "官方 App 电量回包 6i 抓包向量：5A001B000108010164020364646403030000000402140A0502010106010A5607（左/右/仓 100%，未充电）。"
+    },
+    {
+      "id": "battery.notify",
+      "feature": "battery",
+      "command": "01 27",
+      "payload": "",
+      "direction": "earbuds_to_host",
+      "readback": "同 01/08 的 TLV 02/03 解析",
+      "source": [
+        "HuaweiPods@5d78d645:app/src/main/java/moe/chenxy/huaweipods/pods/HuaweiRfcommResponseParser.kt:10-15,28-66",
+        "librebuds@0aa3ef05:android/protocol/src/main/kotlin/io/github/librebuds/protocol/command/Battery.kt:19-20,39-40"
+      ],
+      "verified": false,
+      "evidence": "family_capture",
+      "notes": "耳机主动推送；6i 解析路径接受该 command，但未找到 6i 专属推送向量。"
+    },
+    {
+      "id": "noise.state.read",
+      "feature": "noiseControl",
+      "command": "2B 2A",
+      "payload": "2B2A0100",
+      "frame_example": "5A0005002B2A0100427E",
+      "direction": "host_to_earbuds",
+      "readback": "2B/2A 回包 TLV 01 长度 2 = [subMode, mode]；mode 00 关 / 01 降噪 / 02 通透；关时 subMode 置 00",
+      "source": [
+        "HuaweiPods@5d78d645:app/src/main/java/moe/chenxy/huaweipods/pods/HuaweiAncPackets.kt:14-15,103-104",
+        "HuaweiPods@5d78d645:app/src/main/java/moe/chenxy/huaweipods/pods/HuaweiRfcommResponseParser.kt:68-86",
+        "HuaweiPods@5d78d645:app/src/test/java/moe/chenxy/huaweipods/pods/HuaweiRfcommResponseParserTest.kt:249-264,292-309",
+        "OpenFreebuds@d362277b:openfreebuds/driver/huawei/handler/anc.py:61-84"
+      ],
+      "verified": true,
+      "evidence": "captured_6i",
+      "notes": "7 条 6i 状态回包向量（关、轻度/均衡/深度/动态降噪、标准/人声通透）见 HuaweiRfcommResponseParserTest.kt:249-264。"
+    },
+    {
+      "id": "noise.off.write",
+      "feature": "noiseControl",
+      "command": "2B 04",
+      "payload": "2B0401020000",
+      "frame_example": "5A0007002B0401020000D22D",
+      "direction": "host_to_earbuds",
+      "readback": "2B/2A 读回 mode=00",
+      "source": [
+        "HuaweiPods@5d78d645:app/src/test/java/moe/chenxy/huaweipods/pods/HuaweiAncPacketsTest.kt:77-87",
+        "OpenFreebuds@d362277b:openfreebuds/driver/huawei/handler/anc.py:86-110"
+      ],
+      "verified": true,
+      "evidence": "captured_6i",
+      "notes": "布局：2B 04 | TLV1 len=2 | mode=00 | sub=00。"
+    },
+    {
+      "id": "noise.cancel.enter.write",
+      "feature": "noiseControl",
+      "command": "2B 04",
+      "payload": "2B04010201FF",
+      "frame_example": "5A0007002B04010201FFFFEC",
+      "direction": "host_to_earbuds",
+      "readback": "2B/2A；从关切入先发 FF 过渡，再发目标档位",
+      "source": [
+        "HuaweiPods@5d78d645:app/src/main/java/moe/chenxy/huaweipods/pods/HuaweiAncPackets.kt:21-24",
+        "HuaweiPods@5d78d645:app/src/main/java/moe/chenxy/huaweipods/pods/HuaweiHfpController.kt:2620-2630",
+        "HuaweiPods@5d78d645:app/src/test/java/moe/chenxy/huaweipods/pods/HuaweiAncPacketsTest.kt:226-254"
+      ],
+      "verified": true,
+      "evidence": "captured_6i",
+      "notes": "FF 不是可选档位，只是关→降噪/通透的过渡子模式。"
+    },
+    {
+      "id": "noise.cancel.adaptive.write",
+      "feature": "noiseControl",
+      "command": "2B 04",
+      "payload": "2B0401020103",
+      "frame_example": "5A0007002B0401020103D17F",
+      "direction": "host_to_earbuds",
+      "readback": "2B/2A 读回 TLV01 = [03, 01] → subMode 03 → 智慧动态",
+      "source": ["HuaweiPods@5d78d645:app/src/test/java/moe/chenxy/huaweipods/pods/HuaweiAncPacketsTest.kt:288-305", "HuaweiPods@5d78d645:app/src/main/java/moe/chenxy/huaweipods/pods/HuaweiAncLevelProfile.kt:12-21"],
+      "verified": true,
+      "evidence": "captured_6i",
+      "notes": "6i 映射：智慧动态=03、轻度=01、均衡=00、深度=02；与 Pro 3 不同。"
+    },
+    {
+      "id": "noise.cancel.light.write",
+      "feature": "noiseControl",
+      "command": "2B 04",
+      "payload": "2B0401020101",
+      "frame_example": "5A0007002B0401020101F13D",
+      "direction": "host_to_earbuds",
+      "readback": "2B/2A 读回 [01, 01] → 轻度",
+      "source": ["HuaweiPods@5d78d645:app/src/test/java/moe/chenxy/huaweipods/pods/HuaweiAncPacketsTest.kt:288-305", "HuaweiPods@5d78d645:app/src/main/java/moe/chenxy/huaweipods/pods/HuaweiAncLevelProfile.kt:12-21"],
+      "verified": true,
+      "evidence": "captured_6i"
+    },
+    {
+      "id": "noise.cancel.balanced.write",
+      "feature": "noiseControl",
+      "command": "2B 04",
+      "payload": "2B0401020100",
+      "frame_example": "5A0007002B0401020100E11C",
+      "direction": "host_to_earbuds",
+      "readback": "2B/2A 读回 [00, 01] → 均衡",
+      "source": ["HuaweiPods@5d78d645:app/src/test/java/moe/chenxy/huaweipods/pods/HuaweiAncPacketsTest.kt:288-305", "HuaweiPods@5d78d645:app/src/main/java/moe/chenxy/huaweipods/pods/HuaweiAncLevelProfile.kt:12-21"],
+      "verified": true,
+      "evidence": "captured_6i"
+    },
+    {
+      "id": "noise.cancel.deep.write",
+      "feature": "noiseControl",
+      "command": "2B 04",
+      "payload": "2B0401020102",
+      "frame_example": "5A0007002B0401020102C15E",
+      "direction": "host_to_earbuds",
+      "readback": "2B/2A 读回 [02, 01] → 深度",
+      "source": ["HuaweiPods@5d78d645:app/src/test/java/moe/chenxy/huaweipods/pods/HuaweiAncPacketsTest.kt:288-305", "HuaweiPods@5d78d645:app/src/main/java/moe/chenxy/huaweipods/pods/HuaweiAncLevelProfile.kt:12-21"],
+      "verified": true,
+      "evidence": "captured_6i"
+    },
+    {
+      "id": "noise.transparency.enter.write",
+      "feature": "noiseControl",
+      "command": "2B 04",
+      "payload": "2B04010202FF",
+      "frame_example": "5A0007002B04010202FFAABF",
+      "direction": "host_to_earbuds",
+      "readback": "2B/2A；从关切入先发 FF 过渡，再发目标子模式",
+      "source": ["HuaweiPods@5d78d645:app/src/test/java/moe/chenxy/huaweipods/pods/HuaweiAncPacketsTest.kt:226-254"],
+      "verified": true,
+      "evidence": "captured_6i"
+    },
+    {
+      "id": "noise.transparency.standard.write",
+      "feature": "noiseControl",
+      "command": "2B 04",
+      "payload": "2B0401020202",
+      "frame_example": "5A0007002B0401020202940D",
+      "direction": "host_to_earbuds",
+      "readback": "2B/2A 读回 [02, 02] → 通透标准",
+      "source": ["HuaweiPods@5d78d645:app/src/test/java/moe/chenxy/huaweipods/pods/HuaweiAncPacketsTest.kt:345-397", "HuaweiPods@5d78d645:app/src/main/java/moe/chenxy/huaweipods/pods/HuaweiAncLevelProfile.kt:94-114"],
+      "verified": true,
+      "evidence": "captured_6i",
+      "notes": "6i 通透默认子模式 02=标准；01=透传人声。"
+    },
+    {
+      "id": "noise.transparency.voice.write",
+      "feature": "noiseControl",
+      "command": "2B 04",
+      "payload": "2B0401020201",
+      "frame_example": "5A0007002B0401020201A46E",
+      "direction": "host_to_earbuds",
+      "readback": "2B/2A 读回 [01, 02] → 通透人声",
+      "source": ["HuaweiPods@5d78d645:app/src/test/java/moe/chenxy/huaweipods/pods/HuaweiAncPacketsTest.kt:345-357", "HuaweiPods@5d78d645:app/src/main/java/moe/chenxy/huaweipods/pods/HuaweiAncLevelProfile.kt:94-114"],
+      "verified": true,
+      "evidence": "captured_6i"
+    },
+    {
+      "id": "gesture.double.read",
+      "feature": "gestures",
+      "command": "01 20",
+      "payload": "012001000200",
+      "frame_example": "5A000700012001000200E897",
+      "direction": "host_to_earbuds",
+      "readback": "01/20：TLV 01=左、02=右、04=通话中、03/06=可用动作列表",
+      "source": [
+        "HuaweiPods@5d78d645:app/src/main/java/moe/chenxy/huaweipods/pods/HuaweiGestureController.kt:21-24,305-326",
+        "OpenFreebuds@d362277b:openfreebuds/driver/huawei/handler/abstract/multi_tap.py:33-73"
+      ],
+      "verified": false,
+      "evidence": "code_6i_route",
+      "notes": "6i 实际发送的查询（HuaweiPods 注释写为 6i 手势查询列表）。"
+    },
+    {
+      "id": "gesture.triple.read",
+      "feature": "gestures",
+      "command": "01 26",
+      "payload": "012601000200",
+      "frame_example": "5A0007000126010002002512",
+      "direction": "host_to_earbuds",
+      "readback": "同 01/20 的手势回包格式",
+      "source": ["HuaweiPods@5d78d645:app/src/main/java/moe/chenxy/huaweipods/pods/HuaweiGestureController.kt:21-24,305-326"],
+      "verified": false,
+      "evidence": "code_6i_route"
+    },
+    {
+      "id": "gesture.swipe.read",
+      "feature": "gestures",
+      "command": "2B 1F",
+      "payload": "2B1F01000200",
+      "frame_example": "5A0007002B1F01000200328A",
+      "direction": "host_to_earbuds",
+      "readback": "2B/1F 回包：TLV 01=左/关联值、02=右；具体布局两参考不一致（见 notes）",
+      "source": ["HuaweiPods@5d78d645:app/src/main/java/moe/chenxy/huaweipods/pods/HuaweiGestureController.kt:21-24,305-326", "OpenFreebuds@d362277b:openfreebuds/driver/huawei/handler/action_swipe_gesture.py:26-39"],
+      "verified": false,
+      "evidence": "conflicting",
+      "notes": "OpenFreebuds 读解析用 TLV1 作为单值动作并写 TLV1=TLV2=action；HuaweiPods 按每侧 TLV1/TLV2 读写。需 6i 实机抓包裁决。"
+    },
+    {
+      "id": "gesture.long_press.read",
+      "feature": "gestures",
+      "command": "2B 17",
+      "payload": "2B1701000200",
+      "frame_example": "5A0007002B170100020030A7",
+      "direction": "host_to_earbuds",
+      "readback": "2B/17：TLV1=左、TLV2=右、TLV4=通话中；值 0A=噪声控制循环、FF=无、00=语音助手/通话接听、-1? 见 notes",
+      "source": ["OpenFreebuds@d362277b:openfreebuds/driver/huawei/test/test_gestures.py:135-145", "OpenFreebuds@d362277b:openfreebuds/driver/huawei/handler/action_long_tap_split.py:63-75,104-133"],
+      "verified": true,
+      "evidence": "captured_6i",
+      "notes": "test_gestures.py 第 137 行明确标注 Real device dumps (FreeBuds 6i)；6i 读回向量 5A0024002B1701010A02010A030F000102030405060708090A0E0F11FF040100050100060200FFB3D9。"
+    },
+    {
+      "id": "gesture.double.write",
+      "feature": "gestures",
+      "command": "01 1F",
+      "payload": "011F{side}01{action}",
+      "payload_is_template": true,
+      "direction": "host_to_earbuds",
+      "readback": "写后 01/20 读回 TLV 01/02 比对",
+      "source": [
+        "HuaweiPods@5d78d645:app/src/main/java/moe/chenxy/huaweipods/pods/HuaweiGestureController.kt:95-113,482-499,585-720",
+        "HuaweiPods@5d78d645:app/src/test/java/moe/chenxy/huaweipods/pods/HuaweiGestureControllerTest.kt:394-427",
+        "OpenFreebuds@d362277b:openfreebuds/driver/huawei/handler/abstract/multi_tap.py:96-124"
+      ],
+      "values": { "side": { "left": "01", "right": "02" }, "action": { "play_pause": "01", "next": "02" } },
+      "frame_examples": ["5A000600011F01010203C1", "5A000600011F0201016AF2"],
+      "verified": true,
+      "evidence": "captured_6i",
+      "notes": "6i 双击只开放播放/暂停与下一首；FF（无）虽在通用表里但未在 6i 双击矩阵中出现，按未验证项。"
+    },
+    {
+      "id": "gesture.triple.write",
+      "feature": "gestures",
+      "command": "01 25",
+      "payload": "0125{side}01{action}",
+      "payload_is_template": true,
+      "direction": "host_to_earbuds",
+      "readback": "写后 01/26 读回 TLV 01/02 比对",
+      "source": [
+        "HuaweiPods@5d78d645:app/src/main/java/moe/chenxy/huaweipods/pods/HuaweiGestureController.kt:95-113,482-499,780-815",
+        "HuaweiPods@5d78d645:app/src/test/java/moe/chenxy/huaweipods/pods/HuaweiGestureControllerTest.kt:394-427"
+      ],
+      "values": { "side": { "left": "01", "right": "02" }, "action": { "next": "02", "previous": "07", "none": "FF" } },
+      "frame_examples": ["5A00060001250101071726", "5A00060001250201021ED3"],
+      "verified": true,
+      "evidence": "captured_6i",
+      "notes": "6i 三击不允许播放/暂停（构造器测试返回 null）。"
+    },
+    {
+      "id": "gesture.long_press.write",
+      "feature": "gestures",
+      "command": "2B 16",
+      "payload": "2B16{type}01{action}",
+      "payload_is_template": true,
+      "direction": "host_to_earbuds",
+      "readback": "写后 2B/17 读回；6i 回包含 TLV1/2/4",
+      "source": [
+        "OpenFreebuds@d362277b:openfreebuds/driver/huawei/test/test_gestures.py:135-145",
+        "OpenFreebuds@d362277b:openfreebuds/driver/huawei/handler/action_long_tap_split.py:77-103",
+        "HuaweiPods@5d78d645:app/src/main/java/moe/chenxy/huaweipods/pods/HuaweiGestureController.kt:174-187"
+      ],
+      "values": {
+        "type": { "left": "01", "right": "02", "in_call": "04" },
+        "action_left_right": { "assistant": "00", "noise_cycle": "0A", "none": "FF" },
+        "action_in_call": { "reject": "00", "none": "FF" }
+      },
+      "frame_examples": ["5A0006002B16040100751E", "5A0006002B160401FF6BEE", "5A0006002B160601001B7E"],
+      "verified": true,
+      "evidence": "captured_6i",
+      "notes": "6i 实机 dump 覆盖通话中接听/拒接(00)与无(FF)及写确认(2B/16 回 TLV6)。左右耳 0A/00 的动作选项在 OpenFreebuds 与 HuaweiPods 间不一致：OpenFreebuds 6i 默认不开放语音助手；HuaweiPods 代码路径开放。左右耳非通话动作按实验项。"
+    },
+    {
+      "id": "gesture.swipe.write",
+      "feature": "gestures",
+      "command": "2B 1E",
+      "payload": "候选A(按侧): 2B1E{side}01{action} | 候选B(同时写两侧): 2B1E0101{action}0201{action}",
+      "payload_is_template": true,
+      "direction": "host_to_earbuds",
+      "readback": "2B/1F 读回，布局同样存在冲突",
+      "source": [
+        "HuaweiPods@5d78d645:app/src/main/java/moe/chenxy/huaweipods/pods/HuaweiGestureController.kt:115-130,722-753",
+        "HuaweiPods@5d78d645:app/src/test/java/moe/chenxy/huaweipods/pods/HuaweiGestureControllerTest.kt:145-152",
+        "OpenFreebuds@d362277b:openfreebuds/driver/huawei/handler/action_swipe_gesture.py:19-47"
+      ],
+      "values": { "action": { "volume": "00", "track": "01", "none": "FF" } },
+      "verified": false,
+      "evidence": "conflicting",
+      "notes": "未做，默认关闭并标「实验」；需 btsnoop 抓包裁决动作集（OpenFreebuds 仅 00/FF）与 TLV 布局。任务文档的“上滑/下滑”“音量加/减”无任何依据。"
+    },
+    {
+      "id": "wear_detection.read",
+      "feature": "wearDetection",
+      "command": "2B 11",
+      "payload": "2B110100",
+      "direction": "host_to_earbuds",
+      "readback": "2B/11 回包 TLV 01 单字节 0/1",
+      "source": ["OpenFreebuds@d362277b:openfreebuds/driver/huawei/handler/config_auto_pause.py:19-26", "OpenFreebuds@d362277b:openfreebuds/driver/huawei/driver/per_model/buds_6i.py:21"],
+      "verified": false,
+      "evidence": "code_6i_route",
+      "notes": "OpenFreebuds 调用读写命令为 2B/11（读）与 2B/10（写），属性名 auto_pause（佩戴自动暂停）。librebuds 的 WearDetection 2B/10、2B/11 与此一致。"
+    },
+    {
+      "id": "wear_detection.write",
+      "feature": "wearDetection",
+      "command": "2B 10",
+      "payload": "2B100101{value}",
+      "payload_is_template": true,
+      "direction": "host_to_earbuds",
+      "readback": "写后 2B/11 读回比对",
+      "source": ["OpenFreebuds@d362277b:openfreebuds/driver/huawei/handler/config_auto_pause.py:28-33", "librebuds@0aa3ef05:android/protocol/src/main/kotlin/io/github/librebuds/protocol/command/WearDetection.kt:21-28"],
+      "values": { "value": { "off": "00", "on": "01" } },
+      "verified": false,
+      "evidence": "code_6i_route",
+      "notes": "OpenFreebuds 写后只检查回包是否带 TLV 127（Status）即乐观更新；本项目必须读 2B/11 回读校验。"
+    },
+    {
+      "id": "in_ear_state.read",
+      "feature": "wearDetection",
+      "command": "2B 25",
+      "payload": "2B2501000200",
+      "direction": "host_to_earbuds",
+      "readback": "2B/25：TLV 01=左佩戴、02=右佩戴（0/1）；TLV 03/04 为在仓标志（部分型号）",
+      "source": ["librebuds@0aa3ef05:android/protocol/src/main/kotlin/io/github/librebuds/protocol/command/WearDetection.kt:16-43", "OpenFreebuds@d362277b:openfreebuds/driver/huawei/handler/state_in_ear.py:18-47"],
+      "verified": false,
+      "evidence": "family_capture",
+      "notes": "OpenFreebuds 6i 的 StateInEar handler 默认 w_read=False；librebuds 6i 档案不声明 wear。按实验项。"
+    },
+    {
+      "id": "find.ring.write",
+      "feature": "findEarbuds",
+      "command": "2B 5D",
+      "payload": "2B5D0102{side}{state}",
+      "payload_is_template": true,
+      "direction": "host_to_earbuds",
+      "readback": "2B/5E 查询 TLV2 = [side, 0=正在响 / 1=未响]",
+      "source": ["OpenFreebuds@d362277b:openfreebuds/driver/huawei/handler/find_earbuds_v2.py:9-75", "librebuds@0aa3ef05:android/protocol/src/main/kotlin/io/github/librebuds/protocol/command/FindEarbuds.kt:22-41"],
+      "values": { "side": { "left": "00", "right": "01" }, "state": { "ring": "00", "stop": "01" } },
+      "verified": false,
+      "evidence": "code_6i_route",
+      "notes": "OpenFreebuds 6i handler 使用 2B/5D + 2B/5E；无 6i 抓包。UI 上响铃/停止分别对应同一条命令的 state 0/1。"
+    },
+    {
+      "id": "find.status.read",
+      "feature": "findEarbuds",
+      "command": "2B 5E",
+      "payload": "2B5E0101{side}",
+      "payload_is_template": true,
+      "direction": "host_to_earbuds",
+      "readback": "2B/5E：TLV 02 长度 2 = [side, 0/1]",
+      "source": ["OpenFreebuds@d362277b:openfreebuds/driver/huawei/handler/find_earbuds_v2.py:36-56", "librebuds@0aa3ef05:android/protocol/src/main/kotlin/io/github/librebuds/protocol/command/FindEarbuds.kt:29-41"],
+      "values": { "side": { "left": "00", "right": "01" } },
+      "verified": false,
+      "evidence": "code_6i_route"
+    },
+    {
+      "id": "low_latency.write",
+      "feature": "lowLatency",
+      "command": "2B 6C",
+      "payload": "2B6C0101{value}",
+      "payload_is_template": true,
+      "direction": "host_to_earbuds",
+      "readback": "无可靠回读：仅蓝牙进程写出确认；保存最近一次成功写入，重连后重发",
+      "source": [
+        "HuaweiPods@5d78d645:app/src/main/java/moe/chenxy/huaweipods/pods/HuaweiLowLatencyController.kt:8-15,31-38,61-63",
+        "HuaweiPods@5d78d645:app/src/test/java/moe/chenxy/huaweipods/pods/HuaweiLowLatencyControllerTest.kt:22-54",
+        "HuaweiPods@5d78d645:README.md:111",
+        "HuaweiPods@5d78d645:docs/support/index.md:57"
+      ],
+      "values": { "value": { "off": "00", "on": "01" } },
+      "frame_examples": ["5A0006002B6C010101A411", "5A0006002B6C010100B430"],
+      "verified": true,
+      "evidence": "setter_captured_6i",
+      "notes": "6i 在 setter 抓包证据的机型表内；单测只硬编码开关帧，没有 6i 回包。OpenFreebuds 另有 2B/6C 读 TLV2 的通用实现（handler/low_latency.py:20-36），但 6i 上不可靠。UI 标「实验」。"
+    },
+    {
+      "id": "equalizer.state.read",
+      "feature": "equalizer",
+      "command": "2B 4A",
+      "payload": "2B4A0200",
+      "frame_example": "5A0005002B4A02008C46",
+      "direction": "host_to_earbuds",
+      "readback": "2B/4A：TLV 01 supported；02 selectedId；03 内置 ID 列表；05 段数（10）；06 当前曲线 10 个有符号字节；07 选中名称；08 自定义槽（每槽 36 字节：id 1B + count 1B + 10 gains + 24B UTF-8 名）",
+      "source": [
+        "HuaweiPods@5d78d645:app/src/main/java/moe/chenxy/huaweipods/pods/HuaweiEqualizerCodec.kt:21-54,162-176",
+        "HuaweiPods@5d78d645:app/src/test/java/moe/chenxy/huaweipods/pods/HuaweiEqualizerCodecTest.kt:11-26,137-144"
+      ],
+      "verified": true,
+      "evidence": "captured_6i",
+      "notes": "6i 实机回读向量 FREEBUDS6I_EQ_STATE：选中槽 0x64「全频校准」曲线 [40,20,10,0,10,35,25,0,10,20]，内置 [1,2,3,9]，自定义槽 0x64..0x66。"
+    },
+    {
+      "id": "equalizer.preset.write",
+      "feature": "equalizer",
+      "command": "2B 49",
+      "payload": "2B490101{presetId}",
+      "payload_is_template": true,
+      "direction": "host_to_earbuds",
+      "readback": "写后 250ms 读 2B/4A，校验 selectedId；再看 Status（TLV 127）",
+      "source": [
+        "HuaweiPods@5d78d645:app/src/main/java/moe/chenxy/huaweipods/pods/HuaweiEqualizerCodec.kt:96-134",
+        "HuaweiPods@5d78d645:app/src/test/java/moe/chenxy/huaweipods/pods/HuaweiEqualizerCodecTest.kt:55-79",
+        "HuaweiPods@5d78d645:app/src/main/java/moe/chenxy/huaweipods/pods/HuaweiSharedControlHost.kt:235-245"
+      ],
+      "values": { "presetId": { "default": "01", "bass": "02", "treble": "03", "voices": "09" } },
+      "frame_examples": ["5A0006002B490101012F1A", "5A0006002B490101021F79", "5A0006002B490101030F58", "5A0006002B49010109AE12"],
+      "verified": true,
+      "evidence": "captured_6i",
+      "notes": "6i 仅 4 个内置 ID。古典交响/Hi-Fi 现场不是内置 ID，见 presets[id 200/201]（按自定义曲线写，未在 6i 抓包中验证）。"
+    },
+    {
+      "id": "equalizer.custom.write",
+      "feature": "equalizer",
+      "command": "2B 49",
+      "payload": "2B490101{slot}02010A0501{op}030A{gains}04{nameLen}{nameUtf8}",
+      "payload_is_template": true,
+      "direction": "host_to_earbuds",
+      "readback": "写后读 2B/4A 校验 selectedId=slot、名称与 10 个增益",
+      "source": [
+        "HuaweiPods@5d78d645:app/src/main/java/moe/chenxy/huaweipods/pods/HuaweiEqualizerCodec.kt:56-94,136-145",
+        "HuaweiPods@5d78d645:app/src/test/java/moe/chenxy/huaweipods/pods/HuaweiEqualizerCodecTest.kt:28-53",
+        "OpenFreebuds@d362277b:openfreebuds/driver/huawei/handler/config_equalizer.py:323-337"
+      ],
+      "values": { "slot": ["64", "65", "66"], "op": "01", "gains": "10 个有符号单字节，-60..60", "nameLen": "UTF-8 字节数（HuaweiPods 上限 32，OpenFreebuds 建议 24）", "nameUtf8": "UTF-8 名称" },
+      "frame_example": "5A0026002B4901016402010A050101030A28140A000A2319000A14040CE585A8E9A291E6A0A1E58786A9A9",
+      "verified": true,
+      "evidence": "captured_6i",
+      "notes": "6i 写操作码 0x01（7i 是 0x00，不可混用）；增益字节为有符号补码；最多 3 个自定义槽 0x64..0x66。"
+    },
+    {
+      "id": "sound_quality.read",
+      "feature": "soundQuality",
+      "command": "2B A3",
+      "payload": "2BA30100",
+      "frame_example": "5A0005002BA30100E7B5",
+      "direction": "host_to_earbuds",
+      "readback": "2B/A3 回包 TLV1 能力、TLV2 当前值（0 connectivity / 1 quality）",
+      "source": ["librebuds@0aa3ef05:android/protocol/src/main/kotlin/io/github/librebuds/protocol/command/SoundQuality.kt:8-32", "HuaweiPods@5d78d645:app/src/main/java/moe/chenxy/huaweipods/pods/HuaweiFreeBuds7Controller.kt:172-183,219-233", "HuaweiPods@5d78d645:README.md:45"],
+      "verified": false,
+      "evidence": "doc_6i",
+      "notes": "HuaweiPods README 6i 能力表写「音质优先」；帧与回读解析与 7 系共用，未见 6i 专属抓包。本行查询帧按 librebuds 的空值 TLV 读请求（2B A3 01 00）生成；HuaweiPods 源码写的是 5A0005002BA30101F794（TLV 声明长度 1 但无值字节，属可疑抓包），需实机抓包裁决。"
+    },
+    {
+      "id": "sound_quality.write",
+      "feature": "soundQuality",
+      "command": "2B A2",
+      "payload": "2BA20101{value}",
+      "payload_is_template": true,
+      "direction": "host_to_earbuds",
+      "readback": "写后 2B/A3 读回比对",
+      "source": ["HuaweiPods@5d78d645:app/src/main/java/moe/chenxy/huaweipods/pods/HuaweiFreeBuds7Controller.kt:172-183,219-233", "HuaweiPods@5d78d645:docs/guide/getting-started.md:90-104"],
+      "values": { "value": { "connectivity": "00", "quality": "01" } },
+      "frame_examples": ["5A0006002BA2010100A5CE", "5A0006002BA2010101B5EF"],
+      "verified": false,
+      "evidence": "doc_6i"
+    },
+    {
+      "id": "dual_connect.read",
+      "feature": "dualConnect",
+      "command": "2B 2F",
+      "payload": "2B2F0100",
+      "frame_example": "5A0005002B2F0100A98E",
+      "direction": "host_to_earbuds",
+      "readback": "2B/2F 回包 TLV1 单字节 0/1",
+      "source": ["HuaweiPods@5d78d645:app/src/main/java/moe/chenxy/huaweipods/pods/HuaweiFreeBuds7Controller.kt:172-183,219-233", "HuaweiPods@5d78d645:README.md:45", "librebuds@0aa3ef05:android/protocol/src/main/kotlin/io/github/librebuds/protocol/command/Multipoint.kt:41-61"],
+      "verified": false,
+      "evidence": "doc_6i",
+      "notes": "HuaweiPods README 6i 能力表写「双设备连接」；按回读显示。"
+    },
+    {
+      "id": "dual_connect.write",
+      "feature": "dualConnect",
+      "command": "2B 2E",
+      "payload": "2B2E0101{value}",
+      "payload_is_template": true,
+      "direction": "host_to_earbuds",
+      "readback": "写后 2B/2F 读回比对",
+      "source": ["HuaweiPods@5d78d645:app/src/main/java/moe/chenxy/huaweipods/pods/HuaweiFreeBuds7Controller.kt:172-183,219-233", "HuaweiPods@5d78d645:docs/guide/getting-started.md:90-104"],
+      "values": { "value": { "off": "00", "on": "01" } },
+      "frame_examples": ["5A0006002B2E01010037C4", "5A0006002B2E01010127E5"],
+      "verified": false,
+      "evidence": "doc_6i"
+    },
+    {
+      "id": "multipoint.hosts.read",
+      "feature": "multipointDeviceList",
+      "command": "2B 31",
+      "payload": "2B310100",
+      "direction": "host_to_earbuds",
+      "readback": "多包：TLV2=count、TLV3=index、TLV4=MAC 6 字节（低字节在前，展示时反转）、TLV5=连接码（0 未连、>0 已连、9 正在播音频）、TLV7=preferred、TLV8=autoConnect、TLV9=名称 UTF-8",
+      "source": ["librebuds@0aa3ef05:android/protocol/src/main/kotlin/io/github/librebuds/protocol/command/Multipoint.kt:9-31,41-45,67-83,96-105"],
+      "verified": false,
+      "evidence": "family_capture",
+      "notes": "向量只见 FreeBuds 6 等机型；6i 需真机确认。"
+    },
+    {
+      "id": "multipoint.preferred.write",
+      "feature": "multipointDeviceList",
+      "command": "2B 32",
+      "payload": "2B320106{macWire}",
+      "payload_is_template": true,
+      "direction": "host_to_earbuds",
+      "readback": "无 ack；靠 2B/31 枚举里该 MAC 的 preferred 位确认",
+      "source": ["librebuds@0aa3ef05:android/protocol/src/main/kotlin/io/github/librebuds/protocol/command/Multipoint.kt:42,86"],
+      "values": { "macWire": "MAC 6 字节，线序低字节在前" },
+      "verified": false,
+      "evidence": "family_capture"
+    },
+    {
+      "id": "multipoint.host.action.write",
+      "feature": "multipointDeviceList",
+      "command": "2B 33",
+      "payload": "2B33{action}06{macWire}",
+      "payload_is_template": true,
+      "direction": "host_to_earbuds",
+      "readback": "无 ack；靠 2B/31 主机列表验证",
+      "source": ["librebuds@0aa3ef05:android/protocol/src/main/kotlin/io/github/librebuds/protocol/command/Multipoint.kt:33-39,42-45,88-89"],
+      "values": { "action": { "connect": "01", "disconnect": "02", "enable_auto_connect": "04", "disable_auto_connect": "05" }, "macWire": "MAC 6 字节，线序低字节在前" },
+      "verified": false,
+      "evidence": "family_capture",
+      "notes": "动作类型码作为 TLV type，值 = MAC 6 字节；3=解绑不提供。6i 未验证。"
+    }
+  ]
+}
