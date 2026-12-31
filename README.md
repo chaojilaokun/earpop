@@ -1,15 +1,37 @@
 # earpop — 跨生态耳机弹窗
 
-让非华为手机（小米 / Redmi / OPPO 等）也能拥有华为智慧生活风格的**耳机连接弹窗**与**控制面板**。
-Kotlin + Jetpack Compose + Material 3，**GPL-3.0**；主线无需 Root，不依赖华为智慧生活 / 智慧音频。
+**不限手机品牌、不限耳机品牌。** 让任意 Android 手机（小米 / Redmi、OPPO、vivo、一加、真我、三星、原生 Android……）连接任意蓝牙耳机时，拥有统一、漂亮的连接弹窗；华为 FreeBuds 6i 还能获得完整的控制面板。
+
+Kotlin + Jetpack Compose + Material 3，**GPL-3.0**；主线无需 Root，不依赖任何厂商的智慧生活 / 耳机 App。
 
 > 非官方、独立开发项目：蓝牙协议根据公开资料与抓包分析实现，仅用于设备互操作与个人使用；与华为、小米等厂商无关联。
 
-![首页](docs/screenshots/home.jpg)
+## 下载安装
+
+| 版本 | 文件 | 大小 | 说明 |
+|---|---|---|---|
+| v0.1.0 | [**earpop-v0.1.0.apk**](https://github.com/chaojilaokun/earpop/releases/download/v0.1.0/earpop-v0.1.0.apk)（[仓库内副本](dist/earpop-v0.1.0.apk)） | 18.5 MB | Android 8.0+（minSdk 26）；直接下载安装 |
+
+- SHA-256：`0de2fbde0a9449d94e982cb0e732f38bfb74798a5e77f496342ee20cb051763a`
+- 首次打开请按引导授予权限：悬浮窗、通知、蓝牙（附近设备），并在系统设置中允许「自启动」/ 省电策略设为「无限制」，以保证后台连接弹窗稳定工作（应用内「使用说明」有图文步骤）。
+- v0.1.0 为开发阶段构建（debug 签名）；正式上架商店前需换成自己的 release 签名。
+
+## 截图
+
+| 首页（设备 + 已添加的耳机） | 控制面板（FreeBuds 6i） | 设置 |
+|---|---|---|
+| ![首页](docs/screenshots/home.jpg) | ![控制面板](docs/screenshots/panel-control.jpg) | ![设置](docs/screenshots/settings.jpg) |
 
 ## 功能
 
-### HUAWEI FreeBuds 6i（完整支持）
+### 所有品牌耳机都能用的「通用弹窗」
+
+- 任何已配对的蓝牙耳机 / 头戴耳机连接手机时，**自动弹出精简弹窗**：耳机名称 + **电量** + **按类型识别的静态图**（头戴式 / 入耳式 / 夹子式；识别不了默认入耳式）。
+- 自动加入首页「已添加的耳机」列表，每个耳机一个小框（图、名称、状态、类型、电量），点击可查看详情或移除。
+- **电量来源与系统蓝牙页同源**：HFP `+IPHONEACCEV` 上报 + 系统接口（`BluetoothDevice / BluetoothHeadset.getBatteryLevel` 反射，每 15 秒轮询）；设备不报电量时显示「未上报」。
+- 通用耳机不提供控制功能（只弹窗 + 电量）；支持华为、荣耀、小米、Redmi、OPPO、vivo、三星、Sony、Bose、Beats、JBL、QCY、Baseus 等任何走标准蓝牙的耳机。
+
+### HUAWEI FreeBuds 6i（完整控制）
 
 - **连接弹窗卡片**：ACL 连接自动弹出；三段电量环；噪声三态（关闭 / 降噪 / 透传）；**长按「降噪」弹出降噪档位小弹窗**（智慧动态 / 轻度 / 均衡 / 深度）；低时延开关；点卡片外空白、右上角 ✕、下滑关闭；上滑进入控制面板；无自动收起计时。
 - **控制面板**：顶部与弹窗同一段 3D 转台耳机动画；电量、噪声三态 + 四档、EQ（默认 / 低音增强 / 高音增强 / 清晰人声 + 古典交响 / Hi-Fi 现场 + 自定义 10 段 3 槽）、双击 / 三击 / 长按手势、佩戴检测（自动暂停）、低时延、双设备连接与主机列表（连接 / 断开 / 设为首选 / 刷新）、查找耳机响铃、BLE 开盖过滤扫描、关于与设备信息。
@@ -17,33 +39,19 @@ Kotlin + Jetpack Compose + Material 3，**GPL-3.0**；主线无需 Root，不依
 - **悬浮窗卡片外观**：在设备页底部 dock「🎨 卡片背景」中设置 —— 默认 / 磨砂 / 透明玻璃 / 自定义 GIF、WebP 动图或静态图片；面板里有「演示弹窗效果」按钮；**卡片之外的页面不做模糊、不做压暗**。
 - **应用不出现在最近任务列表**（仍作为前台服务在后台运行）；桌面图标保留。
 
-### 其他蓝牙耳机（通用支持）
+### 跨生态通用能力（不限于某个品牌）
 
-- 任何配对的蓝牙耳机 / 头戴耳机连接时自动弹出**精简弹窗**：只显示耳机名称、**电量**与**耳机类型静态图**，不提供控制功能。
-- 类型自动识别：**头戴式 / 入耳式 / 夹子式**（按设备名称关键词；识别不了默认入耳式）。
-- 自动加入首页「已添加的耳机」列表，每个耳机一个小框（图、名称、状态、类型、电量），点击可查看详情或移除。
-- 电量读取：HFP `+IPHONEACCEV` 上报 + 系统蓝牙同源隐藏接口（`BluetoothDevice/BluetoothHeadset.getBatteryLevel` 反射，每 15 秒轮询）；设备不报电量时显示「未上报」。
-
-| FreeBuds 6i 弹窗 | 控制面板 |
-|---|---|
-| ![FreeBuds 弹窗](docs/screenshots/popup-freebuds.jpg) | ![控制面板](docs/screenshots/panel-control.jpg) |
-
-| 长按降噪档位弹窗 | 卡片背景设置 |
-|---|---|
-| ![降噪档位](docs/screenshots/popup-noise-level.jpg) | ![卡片背景](docs/screenshots/card-background.jpg) |
-
-| 通用耳机 · 头戴式 | 通用耳机 · 夹子式 |
-|---|---|
-| ![头戴式](docs/screenshots/popup-generic-over-ear.jpg) | ![夹子式](docs/screenshots/popup-generic-clip.jpg) |
+- 目前 **协议级深度适配** 的是 HUAWEI FreeBuds 6i（完整控制面板）；**其余任意耳机** 走通用接入（自动弹窗 + 电量 + 类型静态图 + 首页小框）。
+- 应用逻辑与手机品牌无关：任何 Android 8.0+ 手机均可安装使用；卡片、监听、通知、自启动引导都是标准 Android API。
+- 想贡献更多型号的协议适配，欢迎提交抓包与命令表 PR（参考 `protocol/` 与 `devices/` 的现有结构）。
 
 ## 支持的设备
 
 | 设备 | 支持程度 |
 |---|---|
 | HUAWEI FreeBuds 6i | 完整：弹窗 + 控制面板 + 协议全部功能 |
-| 其他蓝牙耳机 / 头戴式耳机 | 精简弹窗（仅电量 + 类型静态图）+ 首页小框 |
-
-已在 **Redmi 24129RT7CC（Android 17 / HyperOS V816）** 上完成真机验证（其他 Android 8+ 机型可自行构建测试；悬浮窗模糊相关已移除，故不依赖 Android 12 模糊）。
+| 其他蓝牙耳机 / 头戴式耳机（任意品牌） | 精简弹窗（仅电量 + 类型静态图）+ 首页小框 |
+| 手机（任意 Android 手机，小米 / Redmi / OPPO / vivo / 一加 / 三星 / 原生 Android 等） | 完整支持（Android 8.0+；在 Redmi 24129RT7CC / Android 17 / HyperOS V816 上完成真机验证） |
 
 ## 构建
 
@@ -89,6 +97,7 @@ protocol/                 Kotlin/JVM 协议模块（可单独测试）
     frame/ packet/ command/ session/ device/
   src/test/kotlin/        协议单元测试
 devices/huawei_freebuds_6i.json   设备档案（命令、方向、回读、出处、verified）
+dist/earpop-v0.1.0.apk    当前发布的安装包（与 Release 附件同一文件）
 skills/                   vendored chrisbanes/skills（Compose 动画/状态/性能/组件设计，Apache-2.0）
 tools/                    素材生成脚本（3D 转台渲染、静态耳机图、图标等）
 docs/
@@ -97,7 +106,7 @@ docs/
   faq-checklist.md        FAQ 对照自查
   p6-lsposed-evaluation.md P6 支线评估
   _research_parts/        参考仓库原始笔记
-  screenshots/            README 截图
+  screenshots/            README 截图（首页 / 控制面板 / 设置）
 ```
 
 ## 已知限制
